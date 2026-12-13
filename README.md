@@ -9,4 +9,4 @@ Jeu 3D dans le navigateur : un chien géant (~22 m) se promène dans la vraie vi
 ## Crédits
 - Ville 3D : Google Photorealistic 3D Tiles via Cesium ion.
 - Moteur : [CesiumJS](https://cesium.com/platform/cesiumjs/) (Apache 2.0), fichiers dans `vendor/cesium`.
-- Chien : « Shiba Inu » du pack *Ultimate Animated Animals* de [Quaternius](https://quaternius.com) (CC0).
+- Chien : « Shiba Inu » repeint en blanc avec harnais rouge du pack *Ultimate Animated Animals* de [Quaternius](https://quaternius.com) (CC0).
