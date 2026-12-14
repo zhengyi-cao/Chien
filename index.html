@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Chien Bussy" />
-  <title>Promenade à Bussy</title>
+  <title>Monstre à Bussy</title>
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: data: blob:;" />
   <link rel="stylesheet" href="vendor/cesium/Widgets/widgets.css" />
@@ -18,7 +18,7 @@
 
   <!-- Écran d'accueil / réglages -->
   <div id="setup" class="panel hidden">
-    <h1>🐕 Promenade à Bussy-Saint-Georges (chien géant !)</h1>
+    <h1>🦖 Monstre géant à Bussy-Saint-Georges</h1>
     <p>Pour afficher la ville en 3D réaliste, l'application a besoin d'un <b>jeton Cesium ion</b> (gratuit, sans carte bancaire). C'est à faire une seule fois :</p>
     <ol>
       <li>Crée un compte gratuit sur <a href="https://ion.cesium.com/signup" target="_blank">ion.cesium.com</a> (offre « Community », gratuite).</li>
@@ -41,7 +41,7 @@
       <input id="googleKeyInput" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" />
     </details>
     <p id="setupError" class="error hidden"></p>
-    <button id="startBtn">Partir en promenade 🐾</button>
+    <button id="startBtn">Lâcher le monstre 🦖</button>
     <p class="small">Le jeton reste uniquement sur ton ordinateur.</p>
   </div>
 
@@ -57,10 +57,11 @@
       <b>Commandes</b>
       <div>⬆️ ⬇️ avancer / reculer</div>
       <div>⬅️ ➡️ tourner</div>
-      <div><kbd>Maj</kbd> courir &nbsp; <kbd>Espace</kbd> aboyer</div>
+      <div><kbd>Maj</kbd> courir &nbsp; <kbd>Espace</kbd> rugir</div>
+      <div><kbd>F</kbd> (maintenir) cracher du feu 🔥</div>
       <div><kbd>V</kbd> vue du ciel &nbsp; <kbd>C</kbd> caméra</div>
       <div>Molette : zoom · Clic-glisser : tourner la caméra</div>
-      <div>Double-clic sur la carte : y emmener le chien</div>
+      <div>Double-clic sur la carte : y emmener le monstre</div>
       <div><kbd>B</kbd> murs : <span id="collisionState">désactivés</span> &nbsp; <kbd>H</kbd> masquer l'aide</div>
     </div>
     <div id="places" class="card">
@@ -80,7 +81,8 @@
       </div>
       <div id="actions">
         <button class="tbtn small" id="runBtn">🏃 Courir</button>
-        <button class="tbtn small" data-tap=" ">🔊 Wouf</button>
+        <button class="tbtn small fire" data-key="f">🔥 Feu</button>
+        <button class="tbtn small" data-tap=" ">🔊 Rugir</button>
         <button class="tbtn small" data-tap="v">🛰️ Ciel</button>
         <button class="tbtn small" data-tap="c">🎥 Caméra</button>
         <button class="tbtn small" id="menuBtn">📍 Lieux</button>

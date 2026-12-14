@@ -82,3 +82,5 @@ body.is-touch #status { bottom: auto; top: calc(10px + env(safe-area-inset-top))
 body { -webkit-user-select: none; user-select: none; overscroll-behavior: none; touch-action: none; }
 .panel input, .panel select { -webkit-user-select: text; user-select: text; font-size: 16px; }
 @media (max-width: 700px) { .panel { padding: 16px; } .panel h1 { font-size: 19px; } }
+
+.tbtn.fire { background: rgba(200,60,0,.75); height: 60px; font-size: 18px; }
