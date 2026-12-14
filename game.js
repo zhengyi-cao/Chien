@@ -12,7 +12,11 @@ const MOUTH_FWD = 13.8 * DOG_SCALE;     // position de la gueule (devant le cent
 const MOUTH_UP = 11.2 * DOG_SCALE;      // hauteur de la gueule
 const ANIM = { Idle: "Armature|TRex_Idle", Walk: "Armature|TRex_Walk", Gallop: "Armature|TRex_Run", Attack: "Armature|TRex_Attack" };
 const PEOPLE_FILES = ["business-man", "beach-character", "farmer", "hoodie-character", "worker"];
-const PEOPLE_COUNT = IS_TOUCH_EARLY() ? 12 : 24;
+const PEOPLE_COUNT = IS_TOUCH_EARLY() ? 12 : 24;     // nombre maximum de passants chargés
+const PEOPLE_LEVELS = [0, 6, 12, 24];                 // touche P : aucun / peu / moyen / beaucoup
+let peopleWanted = Number(localStorage.getItem("bussy.people") ?? (IS_TOUCH_EARLY() ? 6 : 8));
+let rayBudget = 0;                                    // sondages du sol autorisés pour les passants (par image)
+let moveGroundTimer = 0;
 function IS_TOUCH_EARLY() { return matchMedia("(pointer: coarse)").matches || "ontouchstart" in window; }
 const DOG_HEADING_OFFSET = C.Math.toRadians(0); // pour que le museau pointe vers l'avant
 const WALK_SPEED = 9;                   // m/s (~32 km/h, pas de géant)
@@ -126,7 +130,7 @@ async function start() {
     if (mode === "google") {
       const apiOpts = { onlyUsingWithGoogleGeocoder: true };
       if (gkey) apiOpts.key = gkey;
-      tileset = await C.createGooglePhotorealistic3DTileset(apiOpts, { maximumScreenSpaceError: IS_TOUCH ? 24 : 12 });
+      tileset = await C.createGooglePhotorealistic3DTileset(apiOpts, { maximumScreenSpaceError: IS_TOUCH ? 24 : 16 });
     } else if (mode === "osm") {
       tileset = await C.createOsmBuildingsAsync();
     }
@@ -263,6 +267,14 @@ function setupControls() {
         toast(collisions ? "Le chien ne traverse plus les murs" : "Le chien peut traverser les murs");
         break;
       case "h": ui.help.classList.toggle("hidden"); break;
+      case "p": {
+        const i = PEOPLE_LEVELS.indexOf(peopleWanted);
+        peopleWanted = PEOPLE_LEVELS[(i + 1) % PEOPLE_LEVELS.length];
+        if (peopleWanted > PEOPLE_COUNT) peopleWanted = 0;
+        localStorage.setItem("bussy.people", String(peopleWanted));
+        toast(peopleWanted ? `${peopleWanted} passants` : "Aucun passant (plus fluide)");
+        break;
+      }
     }
   }
   window.__keyAction = keyAction;
@@ -539,8 +551,12 @@ function updatePeople(dt) {
   for (let i = 0; i < people.length; i++) {
     const p = people[i];
     if (!p.ready) continue;
+    if (i >= peopleWanted) { // passant en trop : on le cache
+      if (p.state !== "hidden") { p.state = "hidden"; p.model.show = false; }
+      continue;
+    }
     if (p.state === "hidden") {
-      if (spawns < 1 && (peopleTick + i) % 15 === 0 && trySpawn(p)) spawns++;
+      if (rayBudget > 0 && (peopleTick + i) % 20 === 0) { rayBudget--; trySpawn(p); }
       continue;
     }
     const [e, n] = enuDelta(p);
@@ -557,6 +573,7 @@ function updatePeople(dt) {
         p.timer -= dt;
         if (p.timer < 0) {
           p.state = p.state === "walk" && Math.random() < 0.3 ? "idle" : "walk";
+          p.idleAnim = Math.random() < 0.5 ? "Wave" : "Idle";
           p.timer = 2 + Math.random() * 6;
           if (p.state === "walk") p.heading += (Math.random() - 0.5) * 2;
         }
@@ -567,12 +584,12 @@ function updatePeople(dt) {
         if (d > 260) p.state = "walk";
       }
       p.speed = p.state === "flee" ? 4.8 : p.state === "walk" ? 1.3 : 0;
-      personAnim(p, p.state === "flee" ? "Run" : p.state === "walk" ? "Walk" : (Math.random() < 0.5 ? "Wave" : "Idle"));
+      personAnim(p, p.state === "flee" ? "Run" : p.state === "walk" ? "Walk" : (p.idleAnim || "Idle"));
       if (p.speed > 0) {
         const [nlon, nlat] = offsetLL(p.lon, p.lat, Math.sin(p.heading) * p.speed * dt, Math.cos(p.heading) * p.speed * dt);
         p.check -= dt;
-        if (p.check <= 0 && checks < 4) { // vérifie le trottoir devant (quelques passants par image)
-          checks++; p.check = 0.35;
+        if (p.check <= 0 && rayBudget > 0) { // vérifie le trottoir devant (un seul sondage par image)
+          rayBudget--; p.check = 1.0 + Math.random() * 0.5;
           const [alon, alat] = offsetLL(p.lon, p.lat, Math.sin(p.heading) * 1.2, Math.cos(p.heading) * 1.2);
           const g = groundAt(alon, alat, p.h);
           if (g === undefined || Math.abs(g - p.h) > 0.8) {
@@ -638,7 +655,10 @@ function tryMove(dist) {
   const east = Math.sin(dog.heading) * dist;
   const nLat = dog.lat + north / R;
   const nLon = dog.lon + east / (R * Math.cos(dog.lat));
-  const g = groundAt(nLon, nLat, dog.h);
+  // le sol sous le monstre n'est sondé que ~7 fois par seconde (opération coûteuse)
+  moveGroundTimer += Math.abs(dist) / Math.max(Math.abs(dog.speed), 0.1);
+  let g;
+  if (moveGroundTimer > 0.15) { moveGroundTimer = 0; g = groundAt(nLon, nLat, dog.h); }
   if (g !== undefined) {
     if (collisions && g - dog.h > STEP_UP) { dog.speed = 0; return; }
     dog.h = g;
@@ -706,7 +726,9 @@ function update() {
   C.Transforms.headingPitchRollToFixedFrame(pos, hpr, C.Ellipsoid.WGS84, undefined, dogModel.modelMatrix);
 
   updateFire();
+  rayBudget = peopleTick % 2 === 0 ? 1 : 0; // un sondage toutes les deux images au plus
   updatePeople(dt);
+  fps = fps * 0.95 + (1 / Math.max(dt, 0.001)) * 0.05;
   updateCamera(dt);
   updateStatus();
 }
@@ -729,6 +751,7 @@ function updateCamera(dt) {
   }
 }
 
+let fps = 60;
 const COMPASS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
 let statusTimer = 0;
 function updateStatus() {
@@ -739,7 +762,7 @@ function updateStatus() {
   const dist = walked < 1000 ? `${walked.toFixed(0)} m` : `${(walked / 1000).toFixed(2)} km`;
   ui.status.innerHTML =
     `🦖 ${kmh.toFixed(1)} km/h · cap ${dir} · 🔥 ${burned} passant${burned > 1 ? "s" : ""} renversé${burned > 1 ? "s" : ""}<br>` +
-    `Distance parcourue : ${dist}<br>` +
+    `Distance parcourue : ${dist} · ${fps.toFixed(0)} img/s<br>` +
     `<span class="small">${C.Math.toDegrees(dog.lat).toFixed(5)}, ${C.Math.toDegrees(dog.lon).toFixed(5)}</span>`;
 }
 
