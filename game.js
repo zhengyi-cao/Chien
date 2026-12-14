@@ -7,9 +7,9 @@ const C = Cesium;
 
 // ---------- Réglages ----------
 const STORE = { token: "bussy.ionToken", mode: "bussy.mode", gkey: "bussy.googleKey", last: "bussy.lastPos" };
-const DOG_SCALE = 2.2;                  // monstre GÉANT : ~33 m de haut, ~70 m de long
-const MOUTH_FWD = 13.8 * DOG_SCALE;     // position de la gueule (devant le centre)
-const MOUTH_UP = 11.2 * DOG_SCALE;      // hauteur de la gueule
+const DOG_SCALE = 2.0;                  // monstre GÉANT debout : ~36 m de haut
+const MOUTH_FWD = 11.0 * DOG_SCALE;     // position de la gueule (devant le centre)
+const MOUTH_UP = 13.6 * DOG_SCALE;      // hauteur de la gueule
 const ANIM = { Idle: "Armature|TRex_Idle", Walk: "Armature|TRex_Walk", Gallop: "Armature|TRex_Run", Attack: "Armature|TRex_Attack" };
 const PEOPLE_FILES = ["business-man", "beach-character", "farmer", "hoodie-character", "worker"];
 const PEOPLE_COUNT = IS_TOUCH_EARLY() ? 12 : 24;     // nombre maximum de passants chargés
@@ -449,7 +449,7 @@ function updateFire() {
   const mouth = C.Matrix4.multiplyByPoint(enu, local, new C.Cartesian3());
   C.Transforms.eastNorthUpToFixedFrame(mouth, C.Ellipsoid.WGS84, fire.modelMatrix);
   // le cône (axe +Z) vise devant et un peu vers le bas
-  const z = C.Cartesian3.normalize(new C.Cartesian3(sh, ch, -0.3), new C.Cartesian3());
+  const z = C.Cartesian3.normalize(new C.Cartesian3(sh, ch, -0.4), new C.Cartesian3());
   const x = C.Cartesian3.normalize(C.Cartesian3.cross(z, C.Cartesian3.UNIT_Z, new C.Cartesian3()), new C.Cartesian3());
   const y = C.Cartesian3.cross(z, x, new C.Cartesian3());
   C.Matrix3.setColumn(scratchM3, 0, x, scratchM3);
@@ -743,7 +743,7 @@ function updateCamera(dt) {
   if (moving) cam.yawOffset *= Math.max(0, 1 - dt * 1.2);
   cam.heading = lerpAngle(cam.heading, dog.heading, Math.min(1, dt * 3));
   cam.range += (cam.targetRange - cam.range) * Math.min(1, dt * 6);
-  const target = cartesianAt(dog.lon, dog.lat, dog.drawH + 30);
+  const target = cartesianAt(dog.lon, dog.lat, dog.drawH + 26);
   if (cam.sky) {
     viewer.camera.lookAt(target, new C.HeadingPitchRange(cam.heading + cam.yawOffset, C.Math.toRadians(-60), cam.skyRange || 900));
   } else {
