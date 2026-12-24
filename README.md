@@ -1,5 +1,7 @@
 # 🦖 Monstre géant à Bussy-Saint-Georges
 
+> Nouveau : [🦅 Aigle géant à Toulouse](toulouse/README.md), jeu pour Windows.
+
 Jeu 3D dans le navigateur : un monstre géant (~33 m) se promène dans la vraie ville de Bussy-Saint-Georges, crache du feu et fait fuir les passants.
 
 - **Jouer** : ouvrir le site GitHub Pages du projet (sur iPhone : Safari > Partager > « Sur l'écran d'accueil »).

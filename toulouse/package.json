@@ -1,0 +1,39 @@
+{
+  "name": "promenade-toulouse",
+  "productName": "Promenade a Toulouse",
+  "version": "2.1.0",
+  "description": "Un aigle géant vole dans Toulouse en 3D",
+  "main": "main.js",
+  "author": "cao",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "fr.jeutoulouse.promenade",
+    "productName": "Promenade a Toulouse",
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "Promenade a Toulouse",
+      "runAfterFinish": true,
+      "artifactName": "Promenade-a-Toulouse-Installation.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "cesium": "^1.148.1"
+  }
+}

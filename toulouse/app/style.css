@@ -1,0 +1,86 @@
+html, body, #cesiumContainer {
+  width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
+  font-family: "Segoe UI", system-ui, sans-serif; background: #0b1320;
+}
+.hidden { display: none !important; }
+
+.panel {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(620px, 92vw); max-height: 92vh; overflow: auto;
+  background: rgba(14, 22, 38, 0.96); color: #eef3fb; border-radius: 16px;
+  padding: 24px 30px; box-shadow: 0 20px 60px rgba(0,0,0,.5); z-index: 20;
+}
+.panel h1 { margin-top: 0; font-size: 24px; }
+.panel a { color: #8fc7ff; }
+.panel li { margin: 6px 0; line-height: 1.4; }
+.panel label { display: block; margin: 14px 0 6px; font-weight: 600; }
+.panel input, .panel select {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 6px;
+  padding: 10px; border-radius: 8px; border: 1px solid #39506f;
+  background: #0b1320; color: #fff; font-size: 14px;
+}
+.panel details { margin: 14px 0; }
+.panel summary { cursor: pointer; color: #b9c7da; }
+.panel code { background: #22324a; padding: 1px 5px; border-radius: 4px; }
+.small { font-size: 12px; color: #9fb0c8; }
+.error { color: #ff9b8f; background: rgba(255,80,60,.12); padding: 10px; border-radius: 8px; white-space: pre-line; }
+
+button {
+  background: #f2a33a; color: #1b1205; font-weight: 700; border: none;
+  padding: 12px 20px; border-radius: 10px; font-size: 16px; cursor: pointer; margin-top: 8px;
+}
+button:hover { filter: brightness(1.08); }
+button.ghost { background: transparent; color: #cfe0f5; border: 1px solid #4a6285; font-size: 13px; padding: 6px 10px; font-weight: 500; }
+button.place { display: block; width: 100%; text-align: left; font-size: 13px; padding: 6px 10px; margin: 4px 0; background: #2b4466; color: #fff; font-weight: 500; }
+
+#loading {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; background: rgba(11,19,32,.75); z-index: 15; font-size: 18px; gap: 18px; pointer-events: none;
+}
+.spinner { width: 46px; height: 46px; border: 5px solid rgba(255,255,255,.25); border-top-color: #f2a33a; border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.card {
+  position: absolute; background: rgba(14, 22, 38, 0.78); color: #eef3fb;
+  border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.6; z-index: 10;
+  backdrop-filter: blur(4px);
+}
+#help { top: 12px; left: 12px; }
+#places { top: 12px; right: 12px; width: 200px; }
+#status { bottom: 40px; left: 12px; font-variant-numeric: tabular-nums; }
+kbd { background: #2b4466; border-radius: 4px; padding: 0 5px; font-family: inherit; font-size: 12px; }
+#toast {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  background: rgba(242,163,58,.95); color: #1b1205; padding: 10px 18px; border-radius: 10px;
+  font-weight: 600; z-index: 12;
+}
+/* On cache les widgets Cesium inutiles mais on garde les crédits (obligatoires). */
+.cesium-viewer-bottom { z-index: 5; }
+
+/* ---------- Commandes tactiles ---------- */
+#touch { display: none; }
+body.is-touch #touch { display: block; }
+body.is-touch #help { display: none; }
+body.is-touch #places { display: none; top: auto; bottom: 200px; right: 12px; }
+body.is-touch #places.open { display: block; }
+body.is-touch #status { bottom: auto; top: calc(10px + env(safe-area-inset-top)); left: 10px; font-size: 12px; padding: 6px 10px; }
+#pad {
+  position: absolute; z-index: 11; left: calc(16px + env(safe-area-inset-left)); bottom: calc(40px + env(safe-area-inset-bottom));
+  display: grid; grid-template-areas: ". up ." "left . right" ". down ."; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px); gap: 4px;
+}
+#actions {
+  position: absolute; z-index: 11; right: calc(12px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+}
+.tbtn {
+  margin: 0; padding: 0; width: 64px; height: 64px; border-radius: 16px; font-size: 24px;
+  background: rgba(14, 22, 38, 0.6); color: #fff; border: 2px solid rgba(255,255,255,.35);
+  -webkit-user-select: none; user-select: none; touch-action: none; -webkit-touch-callout: none;
+}
+.tbtn.small { width: auto; height: 44px; font-size: 14px; padding: 0 14px; }
+.tbtn.active, .tbtn:active { background: rgba(242,163,58,.85); color: #1b1205; }
+body { -webkit-user-select: none; user-select: none; overscroll-behavior: none; touch-action: none; }
+.panel input, .panel select { -webkit-user-select: text; user-select: text; font-size: 16px; }
+@media (max-width: 700px) { .panel { padding: 16px; } .panel h1 { font-size: 19px; } }
+
+.tbtn.fire { background: rgba(200,60,0,.75); height: 60px; font-size: 18px; }

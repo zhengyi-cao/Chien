@@ -1,0 +1,84 @@
+name: Compiler le jeu de Toulouse (Windows)
+
+on:
+  push:
+    branches: [main, toulouse]
+    paths: ["toulouse/**", "vendor/**", ".github/workflows/toulouse.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # pour publier l'installateur dans les Releases
+
+concurrency:
+  group: toulouse-${{ github.ref }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: toulouse
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: toulouse/package-lock.json
+
+      - name: Copier le moteur 3D
+        run: Copy-Item -Recurse ../vendor app/vendor
+
+      - name: Compiler l'installateur
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE) { exit 1 }
+          npm run dist
+
+      - name: Installer et lancer le jeu pour vérifier
+        run: |
+          Start-Process dist/Promenade-a-Toulouse-Installation.exe -ArgumentList "/S" -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Promenade a Toulouse.exe" | Select-Object -First 1
+          if (-not $exe) { throw "Le jeu n'est pas installé" }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) "Promenade a Toulouse.lnk"
+          if (-not (Test-Path $lnk)) { throw "Raccourci absent du Bureau" }
+          Start-Process $exe.FullName -ArgumentList "--remote-debugging-port=9222"
+          $page = $null
+          foreach ($i in 1..30) {
+            Start-Sleep 2
+            try { $page = (Invoke-RestMethod http://127.0.0.1:9222/json) | Where-Object type -eq "page" | Select-Object -First 1 } catch { continue }
+            if ($page.title) { break }
+          }
+          Write-Host "Fenêtre : $($page.title)"
+          if ($page.title -notlike "Aigle*Toulouse") { throw "Le jeu ne s'est pas ouvert correctement" }
+          # Écran d'accueil affiché et scripts chargés ?
+          @'
+          const ws = new WebSocket(process.argv[1]);
+          const code = `JSON.stringify({accueil: !document.getElementById("setup").classList.contains("hidden"), cesium: typeof Cesium, aigle: typeof Aigle, crottes: typeof release})`;
+          ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: code } }));
+          ws.onmessage = (m) => {
+            const v = JSON.parse(m.data).result.result.value; console.log(v);
+            const r = JSON.parse(v || "{}");
+            process.exit(r.accueil && r.cesium === "object" && r.aigle === "function" && r.crottes === "function" ? 0 : 1);
+          };
+          setTimeout(() => { console.log("Pas de réponse du jeu"); process.exit(1); }, 20000);
+          '@ | Set-Content verif.js
+          node -e (Get-Content verif.js -Raw) $page.webSocketDebuggerUrl
+          $ok = $LASTEXITCODE
+          Get-Process "Promenade a Toulouse" -ErrorAction SilentlyContinue | Stop-Process -Force
+          exit $ok
+
+      - name: Publier dans les Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "toulouse-v$v"
+          $file = "dist/Promenade-a-Toulouse-Installation.exe"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { gh release upload $tag $file --clobber }
+          else { gh release create $tag $file --target $env:GITHUB_SHA --title "Aigle géant à Toulouse $v" --notes "Télécharge **Promenade-a-Toulouse-Installation.exe**, puis double-clique dessus. Si Windows avertit : « Informations complémentaires », puis « Exécuter quand même »." }
+          exit $LASTEXITCODE

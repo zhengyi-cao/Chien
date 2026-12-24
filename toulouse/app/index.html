@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aigle Toulouse" />
+  <title>Aigle à Toulouse</title>
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: data: blob:;" />
+  <link rel="stylesheet" href="vendor/cesium/Widgets/widgets.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="cesiumContainer"></div>
+
+  <!-- Écran d'accueil / réglages -->
+  <div id="setup" class="panel hidden">
+    <h1>🦅 Aigle géant à Toulouse</h1>
+    <p>Pour afficher la ville en 3D réaliste, l'application a besoin d'un <b>jeton Cesium ion</b> (gratuit, sans carte bancaire). C'est à faire une seule fois :</p>
+    <ol>
+      <li>Crée un compte gratuit sur <a href="https://ion.cesium.com/signup" target="_blank">ion.cesium.com</a> (offre « Community », gratuite).</li>
+      <li>Dans le menu <b>Asset Depot</b>, cherche <b>Google Photorealistic 3D Tiles</b> et clique sur <b>Add to my assets</b> (s'il n'y est pas déjà).</li>
+      <li>Ouvre l'onglet <a href="https://ion.cesium.com/tokens" target="_blank"><b>Access Tokens</b></a>, clique sur <b>Default Token</b> et copie le long texte qui commence par <code>eyJ</code>.</li>
+      <li>Colle-le ci-dessous puis clique sur « Partir en promenade ».</li>
+    </ol>
+    <label>Jeton Cesium ion
+      <input id="tokenInput" type="password" placeholder="eyJhbGciOi..." autocomplete="off" spellcheck="false" />
+    </label>
+    <label>Qualité de la ville
+      <select id="modeSelect">
+        <option value="google">Photo-réaliste (Google 3D, le plus beau)</option>
+        <option value="osm">Légère (bâtiments OpenStreetMap, pour PC moins puissant)</option>
+      </select>
+    </label>
+    <details>
+      <summary>Option avancée : clé Google Maps à la place de Cesium</summary>
+      <p class="small">Si tu as déjà une clé « Map Tiles API » de Google Cloud, tu peux la mettre ici. Elle sera utilisée à la place de Cesium ion pour la ville photo-réaliste. Laisse vide sinon.</p>
+      <input id="googleKeyInput" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+    </details>
+    <p id="setupError" class="error hidden"></p>
+    <button id="startBtn">Lâcher l'aigle 🦅</button>
+    <p class="small">Le jeton reste uniquement sur ton ordinateur.</p>
+  </div>
+
+  <!-- Écran de chargement -->
+  <div id="loading" class="hidden">
+    <div class="spinner"></div>
+    <div id="loadingText">Chargement de Toulouse…</div>
+  </div>
+
+  <!-- Interface du jeu -->
+  <div id="hud" class="hidden">
+    <div id="help" class="card">
+      <b>Commandes</b>
+      <div>⬆️ décoller et avancer · ⬇️ descendre jusqu'au sol</div>
+      <div>⬅️ ➡️ tourner</div>
+      <div><kbd>A</kbd> monter &nbsp; <kbd>Q</kbd> descendre</div>
+      <div><kbd>Maj</kbd> voler vite &nbsp; <kbd>Espace</kbd> crier</div>
+      <div><kbd>F</kbd> (maintenir) cracher du feu 🔥</div>
+      <div><kbd>X</kbd> crotte 💩 &nbsp; <kbd>W</kbd> (maintenir) pipi 💦</div>
+      <div><kbd>V</kbd> vue du ciel &nbsp; <kbd>C</kbd> caméra</div>
+      <div>Molette : zoom · Clic-glisser : tourner la caméra</div>
+      <div>Double-clic sur la carte : y poser l'aigle</div>
+      <div><kbd>B</kbd> éviter les immeubles : <span id="collisionState">activé</span> &nbsp; <kbd>H</kbd> masquer l'aide</div>
+      <div><kbd>P</kbd> nombre de passants (moins = plus fluide)</div>
+    </div>
+    <div id="places" class="card">
+      <b>Aller à…</b>
+      <div id="placeButtons"></div>
+      <button id="settingsBtn" class="ghost">⚙️ Réglages</button>
+    </div>
+    <div id="status" class="card"></div>
+    <div id="toast" class="hidden"></div>
+    <!-- Commandes tactiles (iPhone / tablette) -->
+    <div id="touch">
+      <div id="pad">
+        <button class="tbtn" data-key="ArrowUp" style="grid-area:up">▲</button>
+        <button class="tbtn" data-key="ArrowLeft" style="grid-area:left">◀</button>
+        <button class="tbtn" data-key="ArrowRight" style="grid-area:right">▶</button>
+        <button class="tbtn" data-key="ArrowDown" style="grid-area:down">▼</button>
+      </div>
+      <div id="actions">
+        <button class="tbtn small" id="runBtn">💨 Vite</button>
+        <button class="tbtn small" data-key="a">⏫ Monter</button>
+        <button class="tbtn small" data-key="q">⏬ Descendre</button>
+        <button class="tbtn small" data-key="x">💩 Crotte</button>
+        <button class="tbtn small" data-key="w">💦 Pipi</button>
+        <button class="tbtn small fire" data-key="f">🔥 Feu</button>
+        <button class="tbtn small" data-tap=" ">🔊 Cri</button>
+        <button class="tbtn small" data-tap="v">🛰️ Ciel</button>
+        <button class="tbtn small" data-tap="c">🎥 Caméra</button>
+        <button class="tbtn small" data-tap="p">🚶 Passants</button>
+        <button class="tbtn small" id="menuBtn">📍 Lieux</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/cesium/Cesium.js"></script>
+  <script src="aigle.js"></script>
+  <script src="crottes.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
